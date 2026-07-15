@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timetable Scheduler — Modern Workforce Optimization</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- SheetJS Library for Excel processing -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <!-- Header Section -->
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">T</div>
+      <div class="logo-text">Timetable Scheduler</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="how-to-use-btn">How to Use</button>
+    </div>
+  </header>
+
+  <!-- Main Content Layout -->
+  <main>
+    <!-- Left Panel: Import & Configuration -->
+    <section class="left-panel">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <h2 class="card-title">
+          <span>Excel Template Actions</span>
+        </h2>
+        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">
+          Plan shifts, course mappings, and work hours by importing templates.
+        </p>
+
+        <div class="excel-actions">
+          <button class="btn btn-primary" id="download-template" style="width: 100%;">
+            <span>📥 Download Blank Template</span>
+          </button>
+          
+          <div class="form-group">
+            <div class="label-container">
+              <label for="excel-file">Upload Completed Template</label>
+              <span class="info-icon" tabindex="0">i</span>
+              <div class="tooltip-content">
+                Upload your completed timetable Excel file containing sheets: Settings, Resources, Departments, and Resource Mapping. Example: timetable_filled.xlsx
+              </div>
+            </div>
+            <div class="file-upload-wrapper">
+              <button class="btn btn-secondary file-upload-btn" id="upload-btn">📂 Choose Excel File</button>
+              <input type="file" id="excel-file" class="file-upload-input" accept=".xlsx, .xls">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Validation Summary Stats (Hidden initially) -->
+      <div class="card" id="info-summary" style="display: none;">
+        <h2 class="card-title">Data Summary</h2>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="summary-value" id="stat-resources">0</div>
+            <div class="summary-label">Resources</div>
+          </div>
+          <div class="summary-card">
+            <div class="summary-value" id="stat-depts">0</div>
+            <div class="summary-label">Depts</div>
+          </div>
+          <div class="summary-card" style="grid-column: span 2;">
+            <div class="summary-value" id="stat-days">0</div>
+            <div class="summary-label">Total Days</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Schedule Outputs -->
+    <section class="display-container">
+      <!-- Error Alerts -->
+      <div class="alert alert-error" id="error-alert">
+        <strong>❌ Import failed with errors:</strong>
+        <ul id="error-list" style="padding-left: 1.25rem;"></ul>
+      </div>
+
+      <!-- Success Alerts -->
+      <div class="alert alert-success" id="success-alert"></div>
+
+      <!-- Results Visualization Card -->
+      <div class="card" id="results-card" style="display: none; min-height: 400px;">
+        <div class="loading-overlay" id="loading-overlay">
+          <div class="spinner"></div>
+        </div>
+
+        <div class="schedule-header-row" style="margin-bottom: 1.5rem;">
+          <h2 class="card-title" style="margin: 0; border: none; padding: 0;">Generated Timetable</h2>
+          
+          <div class="form-group" style="margin: 0; display: flex; align-items: center; gap: 0.75rem;">
+            <label for="schedule-select" style="white-space: nowrap;">Alternate Option:</label>
+            <span class="info-icon" tabindex="0" style="margin-right: 0.5rem;">i</span>
+            <div class="tooltip-content" style="right: auto; left: 0;">
+              Switch between available schedules. If zero violations are not possible, these represent alternative runs with minimum penalty violations.
+            </div>
+            <select id="schedule-select" class="btn btn-secondary" style="font-weight: 500; background: var(--bg-tertiary); cursor: pointer;"></select>
+          </div>
+        </div>
+
+        <!-- Timetable Table Grid -->
+        <div class="table-wrapper" id="timetable-container" style="margin-bottom: 1.5rem;"></div>
+
+        <!-- Soft Violations panel -->
+        <div class="card" id="violations-container" style="background: rgba(255, 255, 255, 0.02); border-left: 4px solid var(--border-color);">
+          <h4 id="violations-title" style="margin-bottom: 0.75rem;">Soft Constraint Breakdown</h4>
+          <ul id="violations-list" style="padding-left: 1.25rem; font-size: 0.875rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 0.5rem;"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- How to Use Modal -->
+  <div class="modal" id="how-to-use-modal">
+    <div class="modal-content">
+      <button class="modal-close" id="close-modal">&times;</button>
+      <h3>How to Use the Timetable Scheduler</h3>
+      <ol>
+        <li><strong>Download the Template:</strong> Click the "Download Blank Template" button. This gets a pre-structured Excel workbook with sample data.</li>
+        <li><strong>Fill out the sheets offline:</strong>
+          <ul>
+            <li><strong>Settings:</strong> Configure Start and End dates (YYYY-MM-DD), and default weekend availability.</li>
+            <li><strong>Resources:</strong> List employee/doctor IDs, names, minimum/maximum target work hours, and dates they will be absent.</li>
+            <li><strong>Departments:</strong> List department/task IDs, names, target hours needed, and length of a single shift.</li>
+            <li><strong>Resource Mapping:</strong> Map which resources can work in which departments, specifying the minimum and maximum days they should be assigned.</li>
+          </ul>
+        </li>
+        <li><strong>Upload the template:</strong> Drag-and-drop or select your file. Any missing parameters or validation issues will be flagged instantly.</li>
+        <li><strong>Explore Schedules:</strong> Check the generated timetable. If constraints conflict, the scheduler finds the layout with the minimum possible violations and details them below the grid. Switch between alternative solutions using the dropdown.</li>
+      </ol>
+      <button class="btn btn-primary" onclick="document.getElementById('how-to-use-modal').style.display='none'" style="width: 100%;">Got it!</button>
+    </div>
+  </div>
+
+  <script src="excel-handler.js"></script>
+  <script src="solver.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
